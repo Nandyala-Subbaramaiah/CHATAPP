@@ -23,9 +23,11 @@ export default function ProductCard({ product }) {
       <div className="product-card__body">
         <div className="product-card__meta">
           <span>{product.category}</span>
-          <span className="product-card__rating" aria-label={`${product.rating} out of 5 stars`}>
-            ★ {product.rating}
-          </span>
+          {product.rating && (
+            <span className="product-card__rating" aria-label={`${product.rating} out of 5 stars`}>
+              ★ {product.rating}
+            </span>
+          )}
         </div>
         <Link className="product-card__name" to={`/products/${product.id}`}>
           {product.name}

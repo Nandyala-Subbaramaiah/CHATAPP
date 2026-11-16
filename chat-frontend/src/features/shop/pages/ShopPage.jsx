@@ -4,7 +4,7 @@ import ShopHeader from "../../../components/layout/ShopHeader";
 import ProductCard from "../components/ProductCard";
 import { products } from "../data/products";
 
-const categories = ["All sweets", "Traditional", "Cakes", "Chocolates"];
+const categories = ["All sweets", "Traditional", "Cakes", "Chocolates", "Hot"];
 
 export default function ShopPage() {
   const [activeCategory, setActiveCategory] = useState("All sweets");

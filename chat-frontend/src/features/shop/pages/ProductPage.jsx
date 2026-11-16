@@ -28,7 +28,10 @@ export default function ProductPage() {
             <section className="product-detail__info">
               <p className="shop-eyebrow">{product.category} · Made fresh</p>
               <h1>{product.name}</h1>
-              <p className="product-detail__rating">★ {product.rating} <span>Made with care in small batches</span></p>
+              <p className="product-detail__rating">
+                {product.rating && <>★ {product.rating} </>}
+                <span>Made with care in small batches</span>
+              </p>
               <p className="product-detail__description">{product.description}</p>
               <p className="product-detail__unit">{product.unit}</p>
               <p className="product-detail__price">{formatPrice(product.price)}</p>
