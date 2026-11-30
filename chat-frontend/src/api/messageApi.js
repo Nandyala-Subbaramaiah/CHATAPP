@@ -8,14 +8,12 @@ export async function getMessages(
 
 export async function sendMessage(
   conversationId,
-  senderId,
   text
 ) {
   return apiClient("/messages/", {
     method: "POST",
     body: JSON.stringify({
       conversation_id: conversationId,
-      sender_id: senderId,
       message: text,
     }),
   });

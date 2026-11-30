@@ -15,6 +15,7 @@ FastAPI. The provider supplies the record type and target values for your deploy
 4. Configure the backend environment:
    - `CORS_ORIGINS=https://chat.example.com`
    - `JWT_SECRET_KEY` to a long, random secret stored in the hosting provider's secret settings.
+   - `REDIS_URL` to a reachable Redis instance for offline-message queues.
 5. Configure the backend host or reverse proxy to forward HTTP requests and WebSocket
    connections to FastAPI. The WebSocket route is `/ws/{conversation_id}`.
 6. Rebuild and redeploy the frontend after changing its `VITE_` variables. Vite embeds
@@ -24,4 +25,5 @@ For local development, the frontend defaults to `http://127.0.0.1:8001` and the 
 allows `http://localhost:5173` and `http://127.0.0.1:5173`. Copy the example environment
 files when you need to override those defaults. Start FastAPI with
 `uvicorn app.main:app --env-file .env --port 8001` so it reads backend settings from
-`Chat-APP/.env`.
+`Chat-APP/.env`. Without a reachable Redis instance, offline messages fall back to
+process memory and won't survive a backend restart.

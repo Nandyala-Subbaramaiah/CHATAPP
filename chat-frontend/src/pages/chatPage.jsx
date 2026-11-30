@@ -18,6 +18,7 @@ import {
   getMessages,
   sendMessage as sendMessageApi,
 } from "../api/messageApi";
+import { getCurrentUser } from "../api/authApi";
 import { getConversation } from "../api/conversationApi";
 
 import useWebSocket from "../hooks/useWebSocket";
@@ -31,15 +32,18 @@ function ChatPage() {
 
 
   // -------------------------
-  // Temporary current user
-  // -------------------------
-
-  const currentUserId = 1;
-
-
-  // -------------------------
   // State
   // -------------------------
+
+  const [
+    currentUserId,
+    setCurrentUserId,
+  ] = useState(null);
+
+  const [
+    userError,
+    setUserError,
+  ] = useState("");
 
   const [
     messages,
@@ -87,6 +91,27 @@ function ChatPage() {
   ] = useState(false);
 
   const loadRequestId = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+
+    getCurrentUser()
+      .then(({ user_id }) => {
+        if (active) {
+          setCurrentUserId(user_id);
+        }
+      })
+      .catch((error) => {
+        console.error("Failed to identify current user:", error);
+        if (active) {
+          setUserError("Couldn't verify your account. Please sign in again.");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
 
   // -------------------------
@@ -199,14 +224,18 @@ function ChatPage() {
 
         case "USER_ONLINE":
 
-          setOnline(true);
+          if (String(data.user_id) !== String(currentUserId)) {
+            setOnline(true);
+          }
 
           break;
 
 
         case "USER_OFFLINE":
 
-          setOnline(false);
+          if (String(data.user_id) !== String(currentUserId)) {
+            setOnline(false);
+          }
 
           break;
 
@@ -234,7 +263,7 @@ function ChatPage() {
 
       }
 
-    }, []);
+    }, [currentUserId]);
 
 
   // -------------------------
@@ -286,7 +315,6 @@ function ChatPage() {
 
       const sentMessage = await sendMessageApi(
         conversationId,
-        currentUserId,
         text
       );
 
@@ -371,6 +399,9 @@ function ChatPage() {
 
       )}
 
+      {userError && (
+        <p className="send-error" role="alert">{userError}</p>
+      )}
 
       <MessageInput
         onSend={
@@ -379,6 +410,7 @@ function ChatPage() {
         sending={
           sending
         }
+        disabled={currentUserId === null}
       />
 
       {sendError && (

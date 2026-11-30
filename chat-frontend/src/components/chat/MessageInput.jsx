@@ -3,6 +3,7 @@ import React, { useState } from "react";
 function MessageInput({
   onSend,
   sending,
+  disabled,
 }) {
   const [message, setMessage] =
     useState("");
@@ -32,11 +33,12 @@ function MessageInput({
         value={message}
         onChange={(event) => setMessage(event.target.value)}
         placeholder="Type a message..."
+        disabled={disabled}
       />
       <button
         className="send-button"
         type="submit"
-        disabled={sending || !message.trim()}
+        disabled={disabled || sending || !message.trim()}
       >
         {sending ? "Sending..." : "Send"}
       </button>

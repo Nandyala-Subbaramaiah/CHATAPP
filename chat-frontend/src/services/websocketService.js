@@ -15,30 +15,28 @@ export function connectWebSocket(
   const url = `${WS_BASE_URL}/ws/${conversation_id}`;
 
   console.log("Opening WebSocket:", url);
-  socket = new WebSocket(url);
+  const connection = new WebSocket(url);
+  socket = connection;
 
 
-  socket.onopen = () => {
+  connection.onopen = () => {
 
     console.log("WebSocket connected", url);
-    onMessage?.({
-      type: "USER_ONLINE",
-      conversation_id,
-    });
-
-    if (socket.readyState === WebSocket.OPEN) {
-      socket.send(
-        JSON.stringify({
-          type: "JOIN",
-          conversation_id,
-        })
-      );
+    const token = localStorage.getItem("access_token");
+    if (!token) {
+      connection.close(1008, "Authentication required");
+      return;
     }
+
+    connection.send(JSON.stringify({
+      type: "AUTH",
+      token,
+    }));
 
   };
 
 
-  socket.onmessage = (event) => {
+  connection.onmessage = (event) => {
 
     try {
 
@@ -60,27 +58,23 @@ export function connectWebSocket(
   };
 
 
-  socket.onerror = (error) => {
+  connection.onerror = (error) => {
 
     console.error("WebSocket error:", url, error);
 
   };
 
 
-  socket.onclose = () => {
+  connection.onclose = () => {
 
     console.log(
       "WebSocket disconnected"
     );
-    onMessage?.({
-      type: "USER_OFFLINE",
-      conversation_id,
-    });
 
   };
 
 
-  return socket;
+  return connection;
 
 }
 

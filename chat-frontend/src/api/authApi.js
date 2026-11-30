@@ -1,4 +1,5 @@
 import { API_BASE_URL } from "../config";
+import { apiClient } from "./apiClient";
 
 export async function login(email, password) {
   const response = await fetch(
@@ -30,4 +31,8 @@ export function logout() {
 
 export function isAuthenticated() {
   return Boolean(localStorage.getItem("access_token"));
+}
+
+export function getCurrentUser() {
+  return apiClient("/auth/protected");
 }

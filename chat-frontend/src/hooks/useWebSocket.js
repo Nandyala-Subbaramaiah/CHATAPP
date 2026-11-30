@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useRef,
 } from "react";
 
 import {
@@ -12,6 +13,11 @@ function useWebSocket(
   conversation_id,
   onMessage
 ) {
+  const onMessageRef = useRef(onMessage);
+
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+  }, [onMessage]);
 
   useEffect(() => {
 
@@ -23,7 +29,7 @@ function useWebSocket(
     const socket =
       connectWebSocket(
         conversation_id,
-        onMessage
+        (data) => onMessageRef.current?.(data)
       );
 
 
@@ -35,7 +41,6 @@ function useWebSocket(
 
   }, [
     conversation_id,
-    onMessage,
   ]);
 
 }
