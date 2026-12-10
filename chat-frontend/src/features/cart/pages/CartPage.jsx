@@ -1,12 +1,30 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import ShopHeader from "../../../components/layout/ShopHeader";
 import CartItem from "../components/CartItem";
 import { useCart } from "../CartContext";
 import { formatPrice } from "../../shop/data/products";
+import { createOrder } from "../../../api/orderApi";
 
 export default function CartPage() {
-  const { items, itemCount, subtotal, updateQuantity, removeItem } = useCart();
+  const { items, itemCount, subtotal, updateQuantity, removeItem, clearCart } = useCart();
+  const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [orderMessage, setOrderMessage] = useState("");
+
+  async function handleCheckout() {
+    setIsCheckingOut(true);
+    setOrderMessage("");
+
+    try {
+      const order = await createOrder(items);
+      clearCart();
+      setOrderMessage(`Order #${order.id} created successfully.`);
+    } catch (error) {
+      setOrderMessage(error.message);
+    } finally {
+      setIsCheckingOut(false);
+    }
+  }
 
   return (
     <div className="shop-page">
@@ -40,10 +58,18 @@ export default function CartPage() {
                 <strong>{formatPrice(subtotal)}</strong>
               </div>
               <p className="cart-summary__shipping">Shipping and taxes are calculated at checkout.</p>
-              <button className="button button--dark cart-summary__checkout" type="button" disabled>
-                Checkout <span aria-hidden="true">→</span>
+              <button
+                className="button button--dark cart-summary__checkout"
+                type="button"
+                onClick={handleCheckout}
+                disabled={isCheckingOut}
+              >
+                {isCheckingOut ? "Creating order..." : "Checkout"}
+                <span aria-hidden="true">→</span>
               </button>
-              <p className="cart-summary__note">Online checkout is coming soon. Your cart is just a preview for now.</p>
+              {orderMessage && (
+                <p className="cart-summary__note" role="status">{orderMessage}</p>
+              )}
             </aside>
           </div>
         ) : (

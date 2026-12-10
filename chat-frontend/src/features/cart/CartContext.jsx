@@ -37,6 +37,10 @@ export function CartProvider({ children }) {
     updateQuantity(productId, 0);
   }
 
+  function clearCart() {
+    setQuantities({});
+  }
+
   const items = useMemo(
     () =>
       Object.entries(quantities)
@@ -61,6 +65,7 @@ export function CartProvider({ children }) {
     addItem,
     updateQuantity,
     removeItem,
+    clearCart,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

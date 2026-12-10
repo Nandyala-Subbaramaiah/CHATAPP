@@ -47,7 +47,14 @@ function App() {
 
           <Route path="/shop" element={<ShopPage />} />
           <Route path="/products/:productId" element={<ProductPage />} />
-          <Route path="/cart" element={<CartPage />} />
+          <Route
+            path="/cart"
+            element={
+              <ProtectedRoute>
+                <CartPage />
+              </ProtectedRoute>
+            }
+          />
 
           <Route
             path="/"
