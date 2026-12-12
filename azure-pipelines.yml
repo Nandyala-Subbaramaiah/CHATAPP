@@ -1,0 +1,129 @@
+parameters:
+  - name: deployToAzure
+    type: boolean
+    default: false
+  - name: azureServiceConnection
+    type: string
+    default: ''
+  - name: appServiceName
+    type: string
+    default: ''
+  - name: apiBaseUrl
+    type: string
+    default: ''
+
+trigger:
+  branches:
+    include:
+      - main
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    submodules: true
+
+  - task: UsePythonVersion@0
+    inputs:
+      versionSpec: "3.11"
+
+  - script: python -m pip install -r Chat-APP/requirements.txt
+    displayName: Install backend dependencies
+
+  - script: python -m compileall -q Chat-APP/app
+    displayName: Check backend syntax
+
+  - script: python Chat-APP/verify_chat.py
+    displayName: Run backend integration checks
+    env:
+      JWT_SECRET_KEY: ci-only-test-key
+
+  - task: NodeTool@0
+    inputs:
+      versionSpec: "20.x"
+
+  - script: npm ci
+    workingDirectory: chat-frontend
+    displayName: Install frontend dependencies
+
+  - script: npm run build
+    workingDirectory: chat-frontend
+    displayName: Build frontend
+    env:
+      VITE_API_BASE_URL: ${{ parameters.apiBaseUrl }}
+
+  - ${{ if eq(parameters.deployToAzure, true) }}:
+      - bash: |
+          unexpanded_prefix='$'
+          unexpanded_prefix+='('
+          if [ -z "$AZURE_SERVICE_CONNECTION" ] || [ -z "$APP_SERVICE_NAME" ] || [ -z "$API_BASE_URL" ] || [ -z "$STATIC_WEB_APPS_TOKEN" ]; then
+            echo "Deployment needs the Azure service connection, App Service name, HTTPS API URL, and AZURE_STATIC_WEB_APPS_API_TOKEN secret variable."
+            exit 1
+          fi
+          case "$STATIC_WEB_APPS_TOKEN" in
+            "$unexpanded_prefix"*)
+              echo "AZURE_STATIC_WEB_APPS_API_TOKEN is not configured as a pipeline secret variable."
+              exit 1
+              ;;
+          esac
+          case "$API_BASE_URL" in
+            https://*) ;;
+            *)
+              echo "apiBaseUrl must use HTTPS."
+              exit 1
+              ;;
+          esac
+        displayName: Validate deployment settings
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        env:
+          AZURE_SERVICE_CONNECTION: ${{ parameters.azureServiceConnection }}
+          APP_SERVICE_NAME: ${{ parameters.appServiceName }}
+          API_BASE_URL: ${{ parameters.apiBaseUrl }}
+          STATIC_WEB_APPS_TOKEN: $(AZURE_STATIC_WEB_APPS_API_TOKEN)
+
+      - task: CopyFiles@2
+        displayName: Stage FastAPI app for App Service
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        inputs:
+          SourceFolder: '$(Build.SourcesDirectory)/Chat-APP'
+          Contents: |
+            app/**
+            requirements.txt
+          TargetFolder: '$(Build.ArtifactStagingDirectory)/backend'
+
+      - task: ArchiveFiles@2
+        displayName: Package FastAPI app
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        inputs:
+          rootFolderOrFile: '$(Build.ArtifactStagingDirectory)/backend'
+          includeRootFolder: false
+          archiveType: zip
+          archiveFile: '$(Build.ArtifactStagingDirectory)/backend.zip'
+          replaceExistingArchive: true
+
+      - task: AzureWebApp@1
+        displayName: Deploy FastAPI to App Service
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        inputs:
+          azureSubscription: ${{ parameters.azureServiceConnection }}
+          appType: webAppLinux
+          appName: ${{ parameters.appServiceName }}
+          package: '$(Build.ArtifactStagingDirectory)/backend.zip'
+          runtimeStack: 'PYTHON|3.11'
+          startUpCommand: 'python -m uvicorn app.main:app --host 0.0.0.0 --port 8000'
+          appSettings: '-SCM_DO_BUILD_DURING_DEPLOYMENT true -ENABLE_ORYX_BUILD true'
+
+      - task: AzureStaticWebApp@0
+        displayName: Deploy React app to Static Web Apps
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        inputs:
+          app_location: 'chat-frontend/dist'
+          output_location: ''
+          skip_app_build: true
+          azure_static_web_apps_api_token: $(AZURE_STATIC_WEB_APPS_API_TOKEN)

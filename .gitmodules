@@ -1,0 +1,3 @@
+[submodule "Chat-APP"]
+	path = Chat-APP
+	url = https://github.com/Nandyala-Subbaramaiah/Chat-APP.git
